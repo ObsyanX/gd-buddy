@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AUTO_SKIP_DELAY_SECONDS, AUTO_SKIP_WARNING_SECONDS } from "@/lib/discussion/turn-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -37,6 +38,8 @@ interface MessageInputProps {
 
   autoSendEnabled: boolean;
   autoSkipEnabled: boolean;
+  /** False in rooms with several real people, where turns never pass automatically. */
+  autoSkipAvailable?: boolean;
   /**
    * True until the user has taken their first turn. The first turn is never
    * auto-skipped: the moderator's 30-second invitation handles a slow start.
@@ -57,7 +60,7 @@ interface MessageInputProps {
 }
 
 const AUTO_SEND_DELAY = 7;
-const AUTO_SKIP_DELAY = 12;
+const AUTO_SKIP_DELAY = AUTO_SKIP_DELAY_SECONDS;
 
 const MessageInput = ({
   userInput,
@@ -87,6 +90,7 @@ const MessageInput = ({
   onToggleAutoSkip,
 
   onInterject,
+  autoSkipAvailable = true,
 }: MessageInputProps) => {
   const turnState: TurnState = floorLocked
     ? "floor_locked"
@@ -568,18 +572,24 @@ const MessageInput = ({
         {/* FLOOR OPEN */}
 
         {turnState === "floor_open" && (
-          <div className="flex items-center justify-between w-full">
+          <div className="flex items-center justify-between w-full gap-2">
 
-            <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+            <div className="flex items-center gap-2 min-w-0 text-emerald-600 dark:text-emerald-400">
 
-              <span className="relative flex h-2.5 w-2.5">
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
 
                 <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
               </span>
 
-              <span className="font-semibold">
-                Floor Open — Ready for your input
+              <span className="font-semibold leading-snug" role="status">
+                {skipCountdown !== null && skipCountdown <= AUTO_SKIP_WARNING_SECONDS ? (
+                  <span className="text-amber-600 dark:text-amber-400">
+                    Your turn passes in {skipCountdown}s — tap the mic or type to keep it
+                  </span>
+                ) : (
+                  <>Your turn — take your time. Tap the mic or type when you're ready.</>
+                )}
               </span>
 
             </div>
@@ -587,7 +597,7 @@ const MessageInput = ({
             <Button
               size="sm"
               variant="default"
-              className="min-h-11 [@media(pointer:fine)]:min-h-0 [@media(pointer:fine)]:h-8 text-xs bg-emerald-600 hover:bg-emerald-700"
+              className="shrink-0 min-h-11 [@media(pointer:fine)]:min-h-0 [@media(pointer:fine)]:h-8 text-xs bg-emerald-600 hover:bg-emerald-700"
               onClick={onVoiceInput}
               disabled={
                 isProcessing ||
@@ -842,6 +852,7 @@ const MessageInput = ({
 
         {/* Auto Skip */}
 
+        {autoSkipAvailable && (
         <button
           onClick={onToggleAutoSkip}
           aria-pressed={autoSkipEnabled}
@@ -852,14 +863,15 @@ const MessageInput = ({
           }`}
           title={
             autoSkipEnabled
-              ? "Auto-skip ON: skips turn after 12s"
-              : "Auto-skip OFF"
+              ? `Auto-skip ON: passes your turn after ${AUTO_SKIP_DELAY}s of silence`
+              : "Auto-skip OFF: your turn stays open until you answer or skip"
           }
         >
           <Timer className="w-3 h-3" />
 
           Auto-skip {autoSkipEnabled ? "ON" : "OFF"}
         </button>
+        )}
 
       </div>
     </div>

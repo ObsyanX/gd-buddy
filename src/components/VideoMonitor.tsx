@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { Camera, Eye, User, X, Loader2, Mic, Volume2, AlertCircle, CheckCircle } from 'lucide-react';
+import { Camera, ChevronDown, ChevronUp, Eye, User, X, Loader2, Mic, Volume2, AlertCircle, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useAudioAnalysis, AudioMetrics } from '@/hooks/useAudioAnalysis';
 import { supabase } from '@/integrations/supabase/client';
@@ -763,9 +763,10 @@ const VideoMonitor = ({ isActive, sessionId, isUserMicActive = false, onMetricsU
             size="sm"
             onClick={() => setIsMinimized(!isMinimized)}
             aria-label={isMinimized ? "Expand camera panel" : "Collapse camera panel"}
-            className="h-11 w-11 [@media(pointer:fine)]:h-6 [@media(pointer:fine)]:w-6 p-0 text-xs"
+            title={isMinimized ? "Expand camera panel" : "Collapse camera panel"}
+            className="h-11 w-11 [@media(pointer:fine)]:h-8 [@media(pointer:fine)]:w-8 p-0"
           >
-            {isMinimized ? '+' : '-'}
+            {isMinimized ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
           </Button>
           {isCameraOn && (
             <Button
@@ -789,7 +790,7 @@ const VideoMonitor = ({ isActive, sessionId, isUserMicActive = false, onMetricsU
           </p>
           <Button
             onClick={startCamera}
-            className="w-full border-2"
+            className="w-full border-2 min-h-11 [@media(pointer:fine)]:min-h-0"
             variant="outline"
             size="sm"
             disabled={isLoadingModels}

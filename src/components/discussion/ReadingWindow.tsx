@@ -34,7 +34,7 @@ const ReadingWindow = ({ topic, category, seconds, format, onSkip }: ReadingWind
       floor opens.
     </p>
 
-    <Button variant="outline" size="sm" onClick={onSkip} className="border-2">
+    <Button variant="outline" size="sm" onClick={onSkip} className="border-2 min-h-11 [@media(pointer:fine)]:min-h-0">
       <SkipForward className="w-3 h-3 mr-1" />
       I'm ready — open the floor
     </Button>

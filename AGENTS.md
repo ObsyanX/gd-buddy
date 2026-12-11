@@ -8,3 +8,5 @@
 - When the room writes start_time/status to the session row it must update local session state too — the protocol clock (reading window, moderator prompts, closing round, time limit) derives from session.start_time.
 - A human speaking turn is only held while the mic is open; release stale or late-granted turns — otherwise a "Your speaking slot" countdown runs with the mic off.
 - Room controls are 44px on touch screens and may shrink only under `[@media(pointer:fine)]`, not by breakpoint — touch tablets in landscape use the desktop layout.
+- Auto-skip defaults, delay and the pause clock shift live in `src/lib/discussion/turn-rules.ts` — the room and MessageInput must read them from there so the rules stay unit-tested.
+- Resuming a paused room shifts `session.start_time` forward by the paused time (DB and local state) rather than tracking a separate offset — every protocol window derives from start_time.

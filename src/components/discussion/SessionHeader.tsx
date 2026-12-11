@@ -114,7 +114,7 @@ const SessionHeader = ({
                     variant={isPaused ? "default" : "outline"}
                     size="sm"
                     onClick={onTogglePause}
-                    className="border-2 justify-start"
+                    className="border-2 justify-start min-h-11 [@media(pointer:fine)]:min-h-0"
                   >
                     {isPaused ? <Play className="w-4 h-4 mr-2" /> : <Pause className="w-4 h-4 mr-2" />}
                     {isPaused ? 'Continue Discussion' : 'Pause Discussion'}
@@ -122,17 +122,17 @@ const SessionHeader = ({
                   <Button
                     variant="outline" size="sm"
                     onClick={onToggleAutoMic}
-                    className={`border-2 justify-start ${autoMicEnabled && autoMicSetting ? 'bg-accent/20' : ''}`}
+                    className={`border-2 justify-start min-h-11 [@media(pointer:fine)]:min-h-0 ${autoMicEnabled && autoMicSetting ? 'bg-accent/20' : ''}`}
                     disabled={!autoMicSetting}
                   >
                     <Mic className="w-4 h-4 mr-2" />
                     Auto-mic {autoMicEnabled && autoMicSetting ? 'ON' : 'OFF'}
                   </Button>
-                  <Button variant="outline" size="sm" onClick={onToggleTTS} className="border-2 justify-start">
+                  <Button variant="outline" size="sm" onClick={onToggleTTS} className="border-2 justify-start min-h-11 [@media(pointer:fine)]:min-h-0">
                     {autoPlayTTS ? <Volume2 className="w-4 h-4 mr-2" /> : <VolumeX className="w-4 h-4 mr-2" />}
                     TTS {autoPlayTTS ? 'ON' : 'OFF'}
                   </Button>
-                  <Button variant="ghost" size="sm" onClick={onResetTutorial} className="justify-start">
+                  <Button variant="ghost" size="sm" onClick={onResetTutorial} className="justify-start min-h-11 [@media(pointer:fine)]:min-h-0">
                     <HelpCircle className="w-4 h-4 mr-2" />
                     Show Tutorial
                   </Button>
@@ -183,7 +183,7 @@ const SessionHeader = ({
               <Button
                 variant="outline" size="sm"
                 onClick={onToggleAutoMic}
-                className={`border-2 text-xs ${autoMicEnabled && autoMicSetting ? 'bg-accent/20' : ''}`}
+                className={`border-2 text-xs min-h-11 [@media(pointer:fine)]:min-h-0 ${autoMicEnabled && autoMicSetting ? 'bg-accent/20' : ''}`}
                 disabled={!autoMicSetting}
                 title={autoMicSetting ? "Toggle auto-mic after first message" : "Enable auto-mic in Settings"}
               >
@@ -205,7 +205,7 @@ const SessionHeader = ({
             </div>
           </div>
           <div className="flex gap-2">
-            <Button variant="ghost" size="sm" onClick={onResetTutorial} title="Show Tutorial">
+            <Button variant="ghost" size="sm" onClick={onResetTutorial} title="Show Tutorial" aria-label="Show tutorial" className="min-h-11 min-w-11 [@media(pointer:fine)]:min-h-0 [@media(pointer:fine)]:min-w-0">
               <HelpCircle className="w-4 h-4" />
             </Button>
             <Button variant="outline" onClick={onToggleTTS} className="border-2">

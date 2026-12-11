@@ -456,8 +456,8 @@ const VoiceMetricsPanel = ({
           </div>
         </div>
         <Progress 
-          value={Math.min(100, (displayMetrics.estimatedWpm / 200) * 100)} 
-          className="h-1 sm:h-1.5" 
+          value={displayMetrics.totalWords === 0 ? 0 : Math.min(100, (displayMetrics.estimatedWpm / 200) * 100)} 
+          className="h-1 sm:h-1.5 bg-muted-foreground/20" 
         />
         <p className="text-[8px] sm:text-[9px] text-muted-foreground">
           Target: 120-180 WPM for clarity
@@ -488,8 +488,8 @@ const VoiceMetricsPanel = ({
           </div>
         </div>
         <Progress 
-          value={Math.min(100, displayMetrics.fillerRate * 1000)} 
-          className="h-1 sm:h-1.5" 
+          value={displayMetrics.totalWords === 0 ? 0 : Math.min(100, displayMetrics.fillerRate * 1000)} 
+          className="h-1 sm:h-1.5 bg-muted-foreground/20" 
         />
         {topFillers.length > 0 && (
           <div className="flex flex-wrap gap-1 pt-1">
@@ -526,8 +526,8 @@ const VoiceMetricsPanel = ({
           <div className="text-[8px] sm:text-[9px] text-muted-foreground">Speaking Time</div>
         </div>
         <div className="min-w-0">
-          <div className={`text-sm sm:text-lg font-bold font-mono truncate ${fillerStatus.color}`}>
-            {fillerStatus.label}
+          <div className={`text-xs sm:text-sm leading-7 font-bold font-mono whitespace-nowrap ${displayMetrics.totalWords === 0 ? 'text-muted-foreground' : fillerStatus.color}`}>
+            {displayMetrics.totalWords === 0 ? '—' : fillerStatus.label}
           </div>
           <div className="text-[8px] sm:text-[9px] text-muted-foreground">Filler Status</div>
         </div>

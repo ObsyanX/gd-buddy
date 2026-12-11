@@ -1,4 +1,5 @@
 import { SpeakerCountdown, useSlotRemaining } from "@/components/room/SpeakerCountdown";
+import { AUTO_SKIP_DEFAULT, autoSkipAllowed, resumedStartTime } from "@/lib/discussion/turn-rules";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -94,7 +95,8 @@ const DiscussionRoom = ({ sessionId, onComplete }: DiscussionRoomProps) => {
   const [isMobileMetricsOpen, setIsMobileMetricsOpen] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [autoSendEnabled, setAutoSendEnabled] = useState(true);
-  const [autoSkipEnabled, setAutoSkipEnabled] = useState(true);
+  const [autoSkipEnabled, setAutoSkipEnabled] = useState(AUTO_SKIP_DEFAULT);
+  const pausedAtRef = useRef<number | null>(null);
   // ---- Phase D: GD protocol (reading window, round clock, closing round) ----
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [readingSkipped, setReadingSkipped] = useState(false);
@@ -233,6 +235,7 @@ const DiscussionRoom = ({ sessionId, onComplete }: DiscussionRoomProps) => {
   const markSessionInactive = async () => {
     if (isInactiveRef.current) return;
     isInactiveRef.current = true;
+    if (pausedAtRef.current === null) pausedAtRef.current = Date.now();
     setIsPaused(true);
     try {
       await supabase.from("gd_sessions").update({ status: "paused" }).eq("id", sessionId);
@@ -922,10 +925,17 @@ const DiscussionRoom = ({ sessionId, onComplete }: DiscussionRoomProps) => {
    * `yieldToMic` so they never fire while the user is answering — moderator
    * speech closes the mic, which would cut the user off mid-answer.
    */
-  const postModeratorLine = async (text: string, opts?: { yieldToMic?: boolean }): Promise<boolean> => {
-    if (opts?.yieldToMic && (isListeningRef.current || userInputRef.current.trim().length > 0)) {
+  const postModeratorLine = async (
+    text: string,
+    opts?: { yieldToMic?: boolean; quietIfMic?: boolean },
+  ): Promise<boolean> => {
+    const userAnswering = isListeningRef.current || userInputRef.current.trim().length > 0;
+    if (opts?.yieldToMic && userAnswering) {
       return false;
     }
+    // Time announcements must still be shown, but are never spoken over an
+    // open mic or an unsent answer.
+    const stayQuiet = !!opts?.quietIfMic && userAnswering;
     const msg = {
       id: `moderator-${Date.now()}`,
       session_id: sessionId,
@@ -935,7 +945,7 @@ const DiscussionRoom = ({ sessionId, onComplete }: DiscussionRoomProps) => {
       gd_participants: { persona_name: "Moderator", is_user: false },
     };
     setMessages((prev) => [...prev, msg]);
-    if (autoPlayTTS) {
+    if (autoPlayTTS && !stayQuiet) {
       try {
         await speak(text, "Moderator", "alloy");
       } catch {
@@ -1384,6 +1394,7 @@ const DiscussionRoom = ({ sessionId, onComplete }: DiscussionRoomProps) => {
     setIsPaused(newPaused);
 
     if (newPaused) {
+      pausedAtRef.current = Date.now();
       // Pause: stop mic, TTS, update DB status
       stopListening();
       stopSpeaking();
@@ -1394,8 +1405,22 @@ const DiscussionRoom = ({ sessionId, onComplete }: DiscussionRoomProps) => {
     } else {
       isInactiveRef.current = false;
       resetIdleTimer();
-      // Resume: update DB status back to active
-      await supabase.from("gd_sessions").update({ status: "active" }).eq("id", sessionId);
+      // Resume: freeze the paused time out of the round clock by moving the
+      // start forward, so the timer picks up exactly where it stopped.
+      const pausedAt = pausedAtRef.current;
+      pausedAtRef.current = null;
+      const now = Date.now();
+      const update: Record<string, unknown> = { status: "active" };
+      if (pausedAt && session?.start_time) {
+        const shifted = resumedStartTime(session.start_time, pausedAt, now);
+        update.start_time = shifted;
+        update.hard_stop_at = null;
+        setSession((prev: any) =>
+          prev && prev.id === sessionId ? { ...prev, start_time: shifted, hard_stop_at: null } : prev,
+        );
+      }
+      setNowMs(now);
+      await supabase.from("gd_sessions").update(update as any).eq("id", sessionId);
     }
   };
 
@@ -1591,7 +1616,7 @@ const DiscussionRoom = ({ sessionId, onComplete }: DiscussionRoomProps) => {
     const line = announce[clock.stage];
     if (!line || warnedStagesRef.current.has(clock.stage)) return;
     warnedStagesRef.current.add(clock.stage);
-    void postModeratorLine(line);
+    void postModeratorLine(line, { quietIfMic: true });
   }, [clock?.stage, isPaused]);
 
   // Hard stop — the panel ends the GD on time.
@@ -1782,7 +1807,8 @@ const DiscussionRoom = ({ sessionId, onComplete }: DiscussionRoomProps) => {
                   activeSpeakerName={isSpeaking ? currentSpeaker || "AI participant" : undefined}
                   isBusy={isWaitingForSpeech || isSpeaking || floorLocked}
                   autoSendEnabled={autoSendEnabled}
-                  autoSkipEnabled={autoSkipEnabled}
+                  autoSkipEnabled={autoSkipAllowed(autoSkipEnabled, session?.is_multiplayer ?? false)}
+                  autoSkipAvailable={!(session?.is_multiplayer ?? false)}
                   holdFirstTurn={
                     !hasSentFirstMessage &&
                     !messages.some(
