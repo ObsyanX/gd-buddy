@@ -36,6 +36,13 @@
       "when": 1792369713407,
       "tag": "0004_create_bootcamp_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797012615654,
+      "tag": "0005_tighten_open_read_policies",
+      "breakpoints": true
     }
   ]
 }
